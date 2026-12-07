@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHL Rink Report: Height &amp; Weight by Position</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;800&family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#E6EDF3; --surface:#FFFFFF; --ice:#F7FAFD; --ice-2:#EAF2F8;
+  --ink:#14212E; --muted:#5B6B7A; --faint:#94A3B1; --hair:#D7E0E8;
+  --board:#1B2A3A; --board-2:#24384D; --rink-red:#D9474F; --rink-blue:#2F6DB5; --crease:#CFE3F5;
+  --pos-G:#D55E00; --pos-D:#0072B2; --pos-W:#009E73; --pos-C:#B65C9A;
+  --pos-G-ink:#A8470A; --pos-D-ink:#005A8C; --pos-W-ink:#00785A; --pos-C-ink:#8E3F78;
+  --puck:#0B0F14;
+  --font-head:"Big Shoulders","Barlow Semi Condensed","Arial Narrow",sans-serif;
+  --font-body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --font-cond:"Barlow Semi Condensed","Barlow","Arial Narrow",sans-serif;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;
+  font-feature-settings:"tnum" 1,"lnum" 1}
+.wrap{max-width:1260px;margin:0 auto;padding:0 20px 40px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--rink-blue);outline-offset:2px}
+
+/* ---------- Scoreboard header ---------- */
+.scoreboard{background:var(--board);color:#fff;position:relative}
+.scoreboard::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;
+  background:linear-gradient(90deg,var(--rink-red) 0 33%,#fff 33% 36%,var(--rink-blue) 36% 64%,#fff 64% 67%,var(--rink-red) 67%)}
+.scoreboard .wrap{display:flex;gap:24px;align-items:flex-end;justify-content:space-between;padding-top:26px;padding-bottom:28px;flex-wrap:wrap}
+.eyebrow{font-family:var(--font-cond);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:13px;color:#9FC3E8;margin:0 0 4px}
+h1{font-family:var(--font-head);font-weight:800;font-size:clamp(34px,4.6vw,54px);line-height:.95;margin:0;text-transform:uppercase;letter-spacing:.01em}
+.lede{margin:10px 0 0;max-width:640px;color:#D6E2EE;font-size:16.5px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--board-2);border:1px solid #33506C;border-radius:8px;padding:8px 14px;min-width:92px;text-align:center}
+.stat b{display:block;font-family:var(--font-head);font-weight:800;font-size:28px;line-height:1;color:#fff}
+.stat span{font-family:var(--font-cond);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9FB3C6}
+
+/* ---------- Controls ---------- */
+.controls{background:var(--surface);border-radius:var(--r);margin-top:-14px;position:relative;z-index:2;
+  box-shadow:0 1px 2px rgba(20,33,46,.08);padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl > .lab{font-family:var(--font-cond);font-weight:600;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;background:var(--ice-2);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:600;font-size:14.5px;color:var(--muted);
+  transition:background .15s,color .15s}
+.seg button:hover:not(:disabled){color:var(--ink);background:#DCE7F0}
+.seg button[aria-pressed="true"]{background:var(--board);color:#fff}
+.seg button:disabled{opacity:.38;cursor:not-allowed}
+.ctl.dim{opacity:.45}
+.search{position:relative;display:flex;align-items:center}
+.search input{width:215px;border:1.5px solid var(--hair);border-radius:9px;padding:7px 32px 7px 34px;background:var(--surface);font-size:15px}
+.search input:focus{border-color:var(--rink-blue)}
+.search .ic{position:absolute;left:10px;width:16px;height:16px;border-radius:50%;background:var(--puck);box-shadow:0 2px 0 #3a4450}
+.search .clear{position:absolute;right:6px;border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 6px;border-radius:6px}
+.search .clear:hover{background:var(--ice-2);color:var(--ink)}
+.btn{border:1.5px solid var(--hair);background:var(--surface);border-radius:9px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:14.5px;color:var(--ink);transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--ink);background:var(--ice)}
+.spacer{flex:1}
+
+.scope{margin:14px 2px 0;color:var(--muted);font-size:15px}
+.scope b{color:var(--ink)}
+.scope .pchip{white-space:nowrap}
+
+/* ---------- Takeaways ---------- */
+.takeaways{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+.take{background:var(--surface);border-radius:var(--r);padding:14px 16px 13px;border-top:4px solid var(--board);
+  transition:transform .18s ease, box-shadow .18s ease}
+.take:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,33,46,.08)}
+.take .k{margin:0;font-family:var(--font-cond);font-weight:600;font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.take .v{margin:4px 0 2px;font-family:var(--font-head);font-weight:800;font-size:30px;line-height:1.05}
+.take .v .pn{font-family:var(--font-head)}
+.take .s{margin:0;color:var(--muted);font-size:14.5px}
+.take .s b{color:var(--ink);font-weight:600}
+.linkish{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:var(--faint)}
+.linkish:hover{text-decoration-color:var(--ink)}
+.warn{margin:6px 0 0;font-size:13px;color:#8A4B00}
+
+/* ---------- Tabs & panels ---------- */
+.tabs{display:flex;gap:4px;margin-top:22px;border-bottom:2px solid var(--hair)}
+.tab{border:0;background:transparent;padding:10px 16px 9px;cursor:pointer;font-family:var(--font-cond);font-weight:700;font-size:16px;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--rink-red)}
+.panel{background:var(--surface);border-radius:0 0 var(--r) var(--r);padding:16px 18px 18px;animation:fade .25s ease}
+@keyframes fade{from{opacity:.0}to{opacity:1}}
+.panel h2{font-family:var(--font-head);font-weight:800;font-size:28px;line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.01em}
+.panel .sub{margin:4px 0 0;color:var(--muted);max-width:900px}
+.chartbox{overflow-x:auto;margin-top:8px}
+.chartbox svg{display:block;width:100%;height:auto;min-width:780px}
+svg text{font-family:var(--font-body)}
+.t-head{font-family:var(--font-head)!important;font-weight:800}
+.t-cond{font-family:var(--font-cond)!important}
+.halo{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.dot{cursor:pointer;transition:transform .55s cubic-bezier(.3,.7,.2,1),opacity .2s;stroke:#fff;stroke-width:.6}
+.dot:hover{r:6;stroke:var(--ink);stroke-width:1.4;opacity:1!important}
+.dot.off{display:none}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;color:var(--muted);font-size:14px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend svg{flex:none}
+.note{color:var(--muted);font-size:13.5px;margin:6px 0 0}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.chips .lab{font-family:var(--font-cond);font-weight:600;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--hair);background:var(--surface);border-radius:999px;padding:4px 12px 4px 8px;cursor:pointer;font-weight:600;font-size:14px;transition:opacity .15s,border-color .15s}
+.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.chip[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.chip:hover{border-color:var(--ink)}
+
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:8px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}
+th{font-family:var(--font-cond);font-weight:600;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+th:first-child,td:first-child{text-align:left}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;color:var(--ink);padding:4px 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.side h3{font-family:var(--font-cond);font-weight:700;font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:10px 0 0}
+.side p{font-size:14.5px;margin:6px 0 0}
+
+#tip{position:fixed;pointer-events:none;z-index:50;background:var(--board);color:#fff;border-radius:9px;padding:9px 12px;font-size:13.5px;line-height:1.4;
+  max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+#tip.on{opacity:1;transform:none}
+#tip b{font-size:15px}
+#tip .m{color:#B9CADB}
+#tip .hint{color:#9FC3E8;font-size:12px}
+
+footer{margin-top:22px;color:var(--muted);font-size:13.5px;line-height:1.55}
+footer h3{font-family:var(--font-cond);font-weight:700;font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink);margin:0 0 4px}
+footer .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+footer p{margin:0 0 6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:900px){
+  .takeaways,footer .grid{grid-template-columns:1fr}
+  .cols{grid-template-columns:1fr}
+  .search input{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="scoreboard">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Rink report · 2026–27 NHL season</p>
+      <h1>How big is each NHL position?</h1>
+      <p class="lede">Height and weight of every player on the 32 current NHL rosters, laid out on the ice by position. Pick a player to see where he stands.</p>
+    </div>
+    <div class="stats" aria-label="Data scope">
+      <div class="stat"><b id="statPlayers">–</b><span>players</span></div>
+      <div class="stat"><b>32</b><span>teams</span></div>
+      <div class="stat"><b id="statAsOf">–</b><span>rosters as of</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls" aria-label="Filters and settings">
+    <div class="ctl" id="ctlMeasure"><span class="lab" id="lMeasure">Measure</span>
+      <div class="seg" role="group" aria-labelledby="lMeasure">
+        <button data-measure="h" aria-pressed="true">Height</button>
+        <button data-measure="w" aria-pressed="false">Weight</button>
+      </div></div>
+    <div class="ctl"><span class="lab" id="lUnits">Units</span>
+      <div class="seg" role="group" aria-labelledby="lUnits">
+        <button data-units="metric" aria-pressed="true">cm · kg</button>
+        <button data-units="imperial" aria-pressed="false">ft-in · lb</button>
+      </div></div>
+    <div class="ctl"><span class="lab" id="lConf">Conference</span>
+      <div class="seg" role="group" aria-labelledby="lConf" id="segConf"></div></div>
+    <div class="ctl"><span class="lab" id="lDiv">Division</span>
+      <div class="seg" role="group" aria-labelledby="lDiv" id="segDiv"></div></div>
+    <div class="ctl"><label class="lab" for="q">Find a player</label>
+      <div class="search"><span class="ic" aria-hidden="true"></span>
+        <input id="q" list="plist" placeholder="Type a name…" autocomplete="off">
+        <button class="clear" id="qClear" aria-label="Clear selected player" hidden>×</button>
+        <datalist id="plist"></datalist></div></div>
+    <div class="spacer"></div>
+    <button class="btn" id="reset">Reset all</button>
+  </section>
+
+  <p class="scope" id="scope" aria-live="polite"></p>
+  <section class="takeaways" id="takeaways" aria-label="Key takeaways for the players in view"></section>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" id="tab-rink" aria-controls="panel-rink" aria-selected="true">On the ice: distribution by position</button>
+    <button class="tab" role="tab" id="tab-scatter" aria-controls="panel-scatter" aria-selected="false">Height × weight</button>
+  </nav>
+
+  <section class="panel" id="panel-rink" role="tabpanel" aria-labelledby="tab-rink">
+    <h2 id="rinkTitle">Height by position</h2>
+    <p class="sub" id="rinkSub"></p>
+    <div class="chartbox"><svg id="rink" role="img" aria-labelledby="rinkTitle rinkDesc"><desc id="rinkDesc"></desc></svg></div>
+    <div class="legend" aria-label="How to read the rink chart">
+      <span><svg width="34" height="16"><path d="M1 15 C8 15 10 2 17 2 S27 15 33 15 Z" fill="#94A3B1" fill-opacity=".35" stroke="#5B6B7A"/></svg>Cloud: smoothed distribution</span>
+      <span><svg width="34" height="14"><line x1="1" x2="33" y1="7" y2="7" stroke="#14212E"/><rect x="9" y="2" width="15" height="10" fill="#fff" stroke="#14212E" stroke-width="1.2"/><line x1="15" x2="15" y1="0" y2="14" stroke="#14212E" stroke-width="2.5"/></svg>Box: middle 50% · thick line = median</span>
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="4" fill="#5B6B7A" fill-opacity=".6"/></svg>Rain: one dot per player</span>
+      <span><svg width="22" height="14"><line x1="11" x2="11" y1="0" y2="14" stroke="#14212E" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Median of all positions in view</span>
+      <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#0B0F14" stroke="#fff" stroke-width="2"/></svg>Puck: selected player</span>
+    </div>
+    <p class="note">The rink is drawn to official NHL dimensions (200 × 85 ft); its painted lines are decoration only; the grey dashed gridlines and the axis below carry the scale. All four positions share one scale. Click a dot to select that player.</p>
+    <details id="tableWrap">
+      <summary>Exact numbers by position</summary>
+      <table id="sumTable"></table>
+      <p class="note">Middle 50% = 25th to 75th percentile. Percentiles use linear interpolation.</p>
+    </details>
+  </section>
+
+  <section class="panel" id="panel-scatter" role="tabpanel" aria-labelledby="tab-scatter" hidden>
+    <h2>Height vs weight</h2>
+    <p class="sub" id="scSub"></p>
+    <div class="chips" id="chips"><span class="lab">Show positions</span></div>
+    <div class="cols">
+      <div class="chartbox"><svg id="scatter" role="img" aria-labelledby="scDesc"><desc id="scDesc"></desc></svg></div>
+      <aside class="side">
+        <h3>Relationship by position</h3>
+        <table id="fitTable"></table>
+        <p class="note">r = Pearson correlation. Slope = average extra weight per extra unit of height (least-squares line). These describe association across players, not what happens if a player grows.</p>
+        <h3>Reading the plot</h3>
+        <p>Heights and weights are listed in whole inches and pounds, so many players share exactly the same point. Dots are nudged by at most ±⅓ inch and ±½ lb so they don't hide each other; statistics use the unshifted values.</p>
+      </aside>
+    </div>
+  </section>
+
+  <footer>
+    <div class="grid">
+      <div><h3>Source</h3>
+        <p>NHL public roster API (<code>api-web.nhle.com/v1/roster/{team}/current</code>) for all 32 teams; conference and division from the NHL standings endpoint. Snapshot taken <span id="fAsOf"></span>.</p>
+        <p><button class="linkish" id="csv">Download players in view (CSV)</button></p></div>
+      <div><h3>Definitions</h3>
+        <p>“Current roster” = players the NHL lists on a team's current roster on the snapshot date; this can include players on injured reserve and excludes players in the minors.</p>
+        <p>Positions as listed by the NHL. Wingers = left + right wings.</p></div>
+      <div><h3>Caveats</h3>
+        <p>Heights and weights are the NHL-listed figures in whole inches and pounds; centimetres and kilograms are converted from them. Listed values are not independently measured and may be out of date.</p>
+        <p>“Taller than X%” counts tied players as half.</p></div>
+    </div>
+  </footer>
+</main>
+
+<div id="tip" role="status" aria-live="off"></div>
+
+<script>
+const RAW = /*__DATA__*/null;
+
+/* ================= Data ================= */
+const POS = {
+  G:{key:'G', name:'Goalies',    one:'goalie',     tag:'G'},
+  D:{key:'D', name:'Defensemen', one:'defenseman', tag:'D'},
+  W:{key:'W', name:'Wingers',    one:'winger',     tag:'LW + RW'},
+  C:{key:'C', name:'Centers',    one:'center',     tag:'C'},
+};
+const ORDER = ['G','D','W','C'];
+const CODE_NAME = {G:'Goalie', D:'Defenseman', L:'Left wing', R:'Right wing', C:'Center'};
+const TEAMS = Object.fromEntries(RAW.teams.map(t => [t.abbr, t]));
+const FI = Object.fromEntries(RAW.fields.map((f,i) => [f,i]));
+const PLAYERS = RAW.players.map(r => {
+  const t = TEAMS[r[FI.team]], code = r[FI.pos];
+  return { id:r[FI.id], name:r[FI.name], team:r[FI.team], teamName:t.name, conf:t.conf, div:t.div,
+    code, pos:(code==='L'||code==='R') ? 'W' : code, num:r[FI.num],
+    hIn:r[FI.hIn], wLb:r[FI.wLb], hCm:r[FI.hIn]*2.54, wKg:r[FI.wLb]*0.45359237,
+    country:r[FI.country], born:r[FI.born] };
+});
+const BYID = new Map(PLAYERS.map(p => [p.id, p]));
+const DIVS = {Eastern:['Atlantic','Metropolitan'], Western:['Central','Pacific']};
+const DIV_CONF = {Atlantic:'Eastern', Metropolitan:'Eastern', Central:'Western', Pacific:'Western'};
+
+/* ================= Formatting ================= */
+const seq = (a,b,s) => { const o=[]; for(let v=a; v<=b+1e-9; v+=s) o.push(+v.toFixed(6)); return o; };
+const half = v => Math.round(v*2)/2;
+function ftin(v){ const r=half(v), f=Math.floor(r/12), i=r-f*12, w=Math.floor(i); return `${f}′${w}${i-w ? '½' : ''}″`; }
+function inDiff(v){ const r=half(v), w=Math.floor(r); return `${w ? w : ''}${r-w ? '½' : (w ? '' : '0')} in`; }
+const num1 = v => Number.isInteger(+v.toFixed(1)) ? (+v.toFixed(1)).toFixed(0) : v.toFixed(1);
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDate = s => { const [y,m,d]=s.split('-').map(Number); return `${d} ${MONTHS[m-1]} ${y}`; };
+
+const UNITS = {
+  metric:{
+    h:{get:p=>p.hCm, unit:'cm', dom:[170,210], ticks:seq(170,210,5), bwMin:2.2, jit:0.85,
+       one:v=>`${Math.round(v)} cm`, med:v=>`${v.toFixed(1)} cm`, diff:v=>`${v.toFixed(1)} cm`,
+       range:(a,b)=>`${Math.round(a)}–${Math.round(b)} cm`, tick:v=>`${v}`},
+    w:{get:p=>p.wKg, unit:'kg', dom:[65,125], ticks:seq(65,125,5), bwMin:1.6, jit:0.23,
+       one:v=>`${Math.round(v)} kg`, med:v=>`${v.toFixed(1)} kg`, diff:v=>`${v.toFixed(1)} kg`,
+       range:(a,b)=>`${Math.round(a)}–${Math.round(b)} kg`, tick:v=>`${v}`}},
+  imperial:{
+    h:{get:p=>p.hIn, unit:'in', dom:[67,83], ticks:seq(67,83,1), bwMin:0.9, jit:0.33,
+       one:v=>ftin(v), med:v=>ftin(v), diff:v=>inDiff(v),
+       range:(a,b)=>`${ftin(a)}–${ftin(b)}`, tick:v=>ftin(v)},
+    w:{get:p=>p.wLb, unit:'lb', dom:[145,275], ticks:seq(150,275,25), bwMin:3.5, jit:0.5,
+       one:v=>`${Math.round(v)} lb`, med:v=>`${num1(v)} lb`, diff:v=>`${num1(v)} lb`,
+       range:(a,b)=>`${Math.round(a)}–${Math.round(b)} lb`, tick:v=>`${v}`}},
+};
+const WORDS = {
+  h:{noun:'Height', big:'tallest', small:'shortest', more:'taller', axis:'taller →'},
+  w:{noun:'Weight', big:'heaviest', small:'lightest', more:'heavier', axis:'heavier →'},
+};
+const unitLabel = (u,m) => u==='metric' ? (m==='h'?'cm':'kg') : (m==='h'?'feet and inches':'lb');
+
+/* ================= Stats ================= */
+function quant(s,q){ if(!s.length) return NaN; const p=(s.length-1)*q, lo=Math.floor(p), hi=Math.ceil(p); return s[lo]+(s[hi]-s[lo])*(p-lo); }
+function summary(vals){
+  const s=[...vals].sort((a,b)=>a-b), n=s.length;
+  if(!n) return {n:0,s};
+  const mean=s.reduce((a,b)=>a+b,0)/n, sd=Math.sqrt(s.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(n-1,1));
+  return {n, s, min:s[0], max:s[n-1], q1:quant(s,.25), med:quant(s,.5), q3:quant(s,.75), mean, sd};
+}
+function pctRank(s,v){ let b=0,e=0; for(const x of s){ if(x<v-1e-9) b++; else if(Math.abs(x-v)<=1e-9) e++; } return s.length ? (b+0.5*e)/s.length*100 : NaN; }
+function kde(vals,bw,xs){ const n=vals.length, k=1/(n*bw*Math.sqrt(2*Math.PI));
+  return xs.map(x=>{ let t=0; for(const v of vals){ const u=(x-v)/bw; t+=Math.exp(-.5*u*u); } return t*k; }); }
+function bandwidth(st,min){ const iqr=st.q3-st.q1; const a=Math.min(st.sd, iqr>0? iqr/1.34 : st.sd); return Math.max(0.9*a*Math.pow(st.n,-0.2), min); }
+function fit(ps,fx,fy){
+  const n=ps.length; if(n<3) return null;
+  let mx=0,my=0; ps.forEach(p=>{mx+=fx(p);my+=fy(p)}); mx/=n; my/=n;
+  let sxx=0,syy=0,sxy=0; ps.forEach(p=>{const dx=fx(p)-mx, dy=fy(p)-my; sxx+=dx*dx; syy+=dy*dy; sxy+=dx*dy});
+  if(!sxx||!syy) return null;
+  return {n, r:sxy/Math.sqrt(sxx*syy), slope:sxy/sxx, icpt:my-sxy/sxx*mx};
+}
+const rnd = (id,salt) => { const x=Math.sin(id*12.9898+salt*78.233)*43758.5453; return x-Math.floor(x); };
+
+/* ================= State ================= */
+const DEFAULT = {measure:'h', units:'metric', conf:'All', div:'All', sel:null, tab:'rink', hidden:new Set()};
+const S = {...DEFAULT, hidden:new Set()};
+const inView = p => (S.conf==='All'||p.conf===S.conf) && (S.div==='All'||p.div===S.div);
+let V; // computed view
+
+function compute(){
+  const M = UNITS[S.units][S.measure];
+  const view = PLAYERS.filter(inView);
+  const groups = {};
+  ORDER.forEach(k => { const ps=view.filter(p=>p.pos===k); groups[k]={key:k, ps, st:summary(ps.map(M.get))}; });
+  V = {M, view, groups, all:summary(view.map(M.get)), sel:S.sel ? BYID.get(S.sel) : null};
+}
+
+/* ================= Controls ================= */
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs={}, parent, text){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(text!=null) e.textContent=text; if(parent) parent.appendChild(e); return e; }
+function h(tag, attrs={}, html){ const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(html!=null) e.innerHTML=html; return e; }
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function buildControls(){
+  const sc=$('#segConf'), sd=$('#segDiv');
+  [['All','All'],['Eastern','East'],['Western','West']].forEach(([v,l])=>{ const b=h('button',{'data-conf':v},l); sc.appendChild(b); });
+  [['All','All'],['Atlantic','Atlantic'],['Metropolitan','Metro'],['Central','Central'],['Pacific','Pacific']].forEach(([v,l])=>{ const b=h('button',{'data-div':v},l); if(v!=='All') b.title=`${v} Division (${DIV_CONF[v]} Conference)`; sd.appendChild(b); });
+  document.querySelectorAll('[data-measure]').forEach(b=>b.onclick=()=>{S.measure=b.dataset.measure; update();});
+  document.querySelectorAll('[data-units]').forEach(b=>b.onclick=()=>{S.units=b.dataset.units; update();});
+  sc.querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.conf=b.dataset.conf; if(S.div!=='All' && DIV_CONF[S.div]!==S.conf) S.div='All'; update(); });
+  sd.querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.div=b.dataset.div; if(S.div!=='All') S.conf=DIV_CONF[S.div]; update(); });
+
+  // player search
+  const dl=$('#plist'); const OPT=new Map();
+  [...PLAYERS].sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    const label=`${p.name} — ${p.team} · ${p.code==='L'?'LW':p.code==='R'?'RW':p.code}${p.num!=null?' · #'+p.num:''}`;
+    OPT.set(label.toLowerCase(), p.id); const o=document.createElement('option'); o.value=label; dl.appendChild(o);
+  });
+  const q=$('#q');
+  const tryPick=()=>{ const id=OPT.get(q.value.trim().toLowerCase());
+    if(id){ select(id); return; }
+    const m=PLAYERS.filter(p=>p.name.toLowerCase()===q.value.trim().toLowerCase()); if(m.length===1) select(m[0].id); };
+  q.addEventListener('change', tryPick); q.addEventListener('input', ()=>{ if(OPT.has(q.value.trim().toLowerCase())) tryPick(); });
+  q.addEventListener('keydown', e=>{ if(e.key==='Enter') tryPick(); if(e.key==='Escape'){ select(null); } });
+  $('#qClear').onclick=()=>{ select(null); q.focus(); };
+  $('#reset').onclick=()=>{ Object.assign(S,{...DEFAULT, tab:S.tab, hidden:new Set()}); update(); };
+
+  // tabs
+  const tabs=[...document.querySelectorAll('[role=tab]')];
+  tabs.forEach((t,i)=>{ t.onclick=()=>{ S.tab=t.id==='tab-rink'?'rink':'scatter'; update(); };
+    t.onkeydown=e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length]; n.click(); n.focus(); } }; });
+
+  // scatter chips
+  const ch=$('#chips');
+  ORDER.forEach(k=>{ const b=h('button',{class:'chip','data-pos':k,'aria-pressed':'true'},`<i style="background:var(--pos-${k})"></i>${POS[k].name}`);
+    b.onclick=()=>{ S.hidden.has(k)?S.hidden.delete(k):S.hidden.add(k); update(); }; ch.appendChild(b); });
+
+  $('#csv').onclick=downloadCSV;
+}
+
+function select(id){ S.sel=id; const p=id?BYID.get(id):null; const q=$('#q');
+  if(p){ q.value=p.name; } else { q.value=''; } update(); }
+
+function syncControls(){
+  document.querySelectorAll('[data-measure]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.measure===S.measure));
+  document.querySelectorAll('[data-units]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.units===S.units));
+  document.querySelectorAll('[data-conf]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.conf===S.conf));
+  document.querySelectorAll('[data-div]').forEach(b=>{ b.setAttribute('aria-pressed', b.dataset.div===S.div); });
+  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed', !S.hidden.has(b.dataset.pos)));
+  const sc=S.tab==='scatter';
+  $('#ctlMeasure').classList.toggle('dim', sc);
+  document.querySelectorAll('[data-measure]').forEach(b=>{ b.disabled=sc; b.title=sc?'The scatterplot shows both height and weight':''; });
+  $('#tab-rink').setAttribute('aria-selected', !sc); $('#tab-scatter').setAttribute('aria-selected', sc);
+  $('#tab-rink').tabIndex = sc?-1:0; $('#tab-scatter').tabIndex = sc?0:-1;
+  $('#panel-rink').hidden=sc; $('#panel-scatter').hidden=!sc;
+  $('#qClear').hidden=!S.sel;
+  if(!S.sel) $('#q').value='';
+}
+
+/* ================= Scope & takeaways ================= */
+function scopeText(){
+  const where = S.div!=='All' ? `${S.div} Division (${S.conf} Conference)` : S.conf!=='All' ? `${S.conf} Conference` : 'All 32 teams';
+  const counts = ORDER.map(k=>`<span class="pchip">${V.groups[k].st.n} ${POS[k].name.toLowerCase()}</span>`).join(' · ');
+  return {where, html:`In view: <b>${where}</b> · <b>${V.view.length}</b> players (${counts})`};
+}
+function renderScope(){ $('#scope').innerHTML = scopeText().html; }
+
+function renderTakeaways(){
+  const M=V.M, W=WORDS[S.measure], box=$('#takeaways');
+  const gs=ORDER.map(k=>V.groups[k]).filter(g=>g.st.n>0);
+  if(!gs.length){ box.innerHTML='<article class="take"><p class="k">No players</p><p class="s">No players match the current filters.</p></article>'; return; }
+  const top=[...gs].sort((a,b)=>b.st.med-a.st.med)[0], bot=[...gs].sort((a,b)=>a.st.med-b.st.med)[0];
+  const gap=top.st.med-bot.st.med;
+  const over = bot.ps.filter(p=>M.get(p)>top.st.med+1e-9).length/bot.st.n*100;
+  const sorted=[...V.view].sort((a,b)=>M.get(b)-M.get(a)||a.name.localeCompare(b.name));
+  const mx=sorted[0], mn=sorted[sorted.length-1];
+  const tiesMax=sorted.filter(p=>Math.abs(M.get(p)-M.get(mx))<1e-9).length-1;
+  const tiesMin=sorted.filter(p=>Math.abs(M.get(p)-M.get(mn))<1e-9).length-1;
+  const pn = g => `<span class="pn" style="color:var(--pos-${g.key}-ink)">${POS[g.key].name}</span>`;
+  const pl = (p) => `<button class="linkish" data-pick="${p.id}">${esc(p.name)}</button>`;
+  const small = gs.filter(g=>g.st.n<15);
+  box.innerHTML = `
+  <article class="take" style="border-top-color:var(--pos-${top.key})">
+    <p class="k">${W.big[0].toUpperCase()+W.big.slice(1)} position · median</p>
+    <p class="v">${pn(top)} · ${M.med(top.st.med)}</p>
+    <p class="s">n = ${top.st.n} · middle 50% ${M.range(top.st.q1, top.st.q3)}.</p>
+  </article>
+  <article class="take">
+    <p class="k">Gap between positions · medians</p>
+    <p class="v">${gap>1e-9 ? M.diff(gap) : 'None'}</p>
+    <p class="s">${gap>1e-9 ? `<b>${POS[top.key].name}</b> vs <b>${POS[bot.key].name.toLowerCase()}</b>, the ${W.small} group. Distributions overlap: <b>${Math.round(over)}%</b> of ${POS[bot.key].name.toLowerCase()} are ${W.more} than the median ${POS[top.key].one}.` : 'All positions share the same median.'}</p>
+  </article>
+  <article class="take">
+    <p class="k">${W.big[0].toUpperCase()+W.big.slice(1)} player in view</p>
+    <p class="v">${pl(mx)} · ${M.one(M.get(mx))}</p>
+    <p class="s">${CODE_NAME[mx.code]}, ${esc(mx.teamName)}${tiesMax?` (tied with ${tiesMax} other${tiesMax>1?'s':''})`:''}.
+      ${W.small[0].toUpperCase()+W.small.slice(1)}: ${pl(mn)}, ${M.one(M.get(mn))}${tiesMin?` (tied with ${tiesMin} other${tiesMin>1?'s':''})`:''}.</p>
+  </article>`;
+  if(small.length){ box.children[0].insertAdjacentHTML('beforeend', `<p class="warn">Small group${small.length>1?'s':''} in view (${small.map(g=>`${POS[g.key].name.toLowerCase()} n = ${g.st.n}`).join(', ')}): one player can move a median.</p>`); }
+  box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>select(+b.dataset.pick));
+}
+
+/* ================= Rink ================= */
+/* The rink is drawn to official NHL dimensions: 200 × 85 ft, 28 ft corner radius, at 5 px per foot.
+   The data area runs between the goal lines (11 ft from each end), inset 4 ft. */
+const FT = 5;
+const R = {W:1330, X0:165, Y0:12, PADV:14};
+R.X1 = R.X0 + 200*FT; R.RH = 85*FT; R.Y1 = R.Y0 + R.RH; R.RC = 28*FT;
+R.LANE = (R.RH - 2*R.PADV)/4;
+R.GLL = R.X0 + 11*FT; R.GLR = R.X1 - 11*FT;
+R.PX0 = R.GLL + 4*FT; R.PX1 = R.GLR - 4*FT;
+R.H = R.Y1 + 62;
+const LN = {base:52, cloud:42, rain0:21, rainH:20, puck:31};   // lane geometry (px from lane top / baseline)
+const fx = ft => R.X0 + ft*FT, fy = ft => R.Y0 + ft*FT;
+let rinkInit=false, rkStatic, rkDots, rkOver, rinkDotEls=new Map();
+
+function initRink(){
+  const svg=$('#rink'); svg.setAttribute('viewBox',`0 0 ${R.W} ${R.H}`);
+  const defs=el('defs',{},svg);
+  const cp=el('clipPath',{id:'rinkClip'},defs);
+  el('rect',{x:R.X0,y:R.Y0,width:R.X1-R.X0,height:R.RH,rx:R.RC},cp);
+  const lg=el('radialGradient',{id:'iceSheen',cx:'50%',cy:'45%',r:'70%'},defs);
+  el('stop',{offset:'0%','stop-color':'#FFFFFF'},lg); el('stop',{offset:'100%','stop-color':'#EAF2F8'},lg);
+  rkStatic=el('g',{},svg); rkDots=el('g',{},svg); rkOver=el('g',{},svg);
+  PLAYERS.forEach(p=>{
+    const c=el('circle',{r:3.3,class:'dot',fill:`var(--pos-${p.pos})`,'fill-opacity':.6},rkDots);
+    c.addEventListener('mouseenter',e=>showTip(e,p)); c.addEventListener('mousemove',moveTip); c.addEventListener('mouseleave',hideTip);
+    c.addEventListener('click',()=>select(S.sel===p.id?null:p.id));
+    rinkDotEls.set(p.id,c);
+  });
+  rinkInit=true;
+}
+function rinkMarkings(g){
+  const {X0,X1,Y0,Y1,RH,RC}=R, cy=fy(42.5), red='var(--rink-red)', blue='var(--rink-blue)';
+  el('rect',{x:X0,y:Y0,width:X1-X0,height:RH,rx:RC,fill:'url(#iceSheen)'},g);
+  const m=el('g',{'clip-path':'url(#rinkClip)'},g);
+  const band=(ft,wFt,color,op)=>{ const w=Math.max(wFt*FT,1.3); el('rect',{x:fx(ft)-w/2,y:Y0,width:w,height:RH,fill:color,opacity:op},m); };
+  const thin={'stroke-width':1.3,fill:'none'};
+  // centre red line and blue lines (12 in wide; blue lines 75 ft from each end), goal lines (2 in wide, 11 ft from each end)
+  band(100,1,red,.16); band(75,1,blue,.14); band(125,1,blue,.14);
+  band(11,2/12,red,.55); band(189,2/12,red,.55);
+  // trapezoids behind the nets: 22 ft wide at the goal line, 28 ft at the end boards
+  [[11,0],[189,200]].forEach(([gl,end])=>[-1,1].forEach(s=>
+    el('line',{x1:fx(gl),y1:fy(42.5+s*11),x2:fx(end),y2:fy(42.5+s*14),stroke:red,...thin,opacity:.38},m)));
+  // centre circle (15 ft radius) and centre spot (12 in, blue)
+  el('circle',{cx:fx(100),cy,r:15*FT,stroke:blue,...thin,opacity:.32},m);
+  el('circle',{cx:fx(100),cy,r:.5*FT,fill:blue,opacity:.4},m);
+  // neutral-zone spots: 5 ft from each blue line, 44 ft apart, 2 ft diameter
+  [80,120].forEach(x=>[-22,22].forEach(dy=>el('circle',{cx:fx(x),cy:fy(42.5+dy),r:FT,fill:red,opacity:.3},m)));
+  // end-zone face-off circles: spots 20 ft out from the goal line and 44 ft apart, 15 ft radius,
+  // outer hash marks 2 ft long and 5 ft 7 in apart
+  const hx=(5+7/12)/2, edge=Math.sqrt(15*15-hx*hx);
+  [31,169].forEach(x=>[-22,22].forEach(dy=>{ const cx=fx(x), cyy=fy(42.5+dy);
+    el('circle',{cx,cy:cyy,r:15*FT,stroke:red,...thin,opacity:.3},m);
+    el('circle',{cx,cy:cyy,r:FT,fill:red,opacity:.3},m);
+    [-1,1].forEach(sx=>[-1,1].forEach(sy=>el('line',{x1:cx+sx*hx*FT,x2:cx+sx*hx*FT,y1:cyy+sy*edge*FT,y2:cyy+sy*(edge+2)*FT,stroke:red,'stroke-width':1.3,opacity:.3},m))); }));
+  // referee's crease: 10 ft radius semicircle at the centre of the near boards
+  el('path',{d:`M${fx(90)} ${Y1} A${10*FT} ${10*FT} 0 0 1 ${fx(110)} ${Y1}`,stroke:red,...thin,opacity:.32},m);
+  // goal creases (8 ft wide, straight sides 4 ft 6 in long, closed by a 6 ft radius arc) and nets (6 ft wide, 40 in deep)
+  [[11,1],[189,-1]].forEach(([gl,d])=>{ const x0=fx(gl), x1=fx(gl+d*4.5);
+    el('path',{d:`M${x0} ${fy(38.5)} L${x1} ${fy(38.5)} A${6*FT} ${6*FT} 0 0 ${d>0?1:0} ${x1} ${fy(46.5)} L${x0} ${fy(46.5)} Z`,
+      fill:'var(--crease)',opacity:.75,stroke:red,'stroke-opacity':.5,'stroke-width':1.3},m);
+    el('rect',{x:d>0 ? x0-40/12*FT : x0, y:fy(39.5), width:40/12*FT, height:6*FT, rx:6, fill:'#fff', stroke:'#C55057','stroke-width':1.5, opacity:.9},m); });
+}
+function renderRink(){
+  if(!rinkInit) initRink();
+  const M=V.M, W=WORDS[S.measure], {X0,X1,Y0,Y1,PADV,LANE,PX0,PX1,GLL,GLR}=R;
+  const xs = v => PX0 + (v-M.dom[0])/(M.dom[1]-M.dom[0])*(PX1-PX0);
+  rkStatic.innerHTML=''; rkOver.innerHTML='';
+  rinkMarkings(rkStatic);
+  // lane separators
+  for(let i=1;i<4;i++){ const y=Y0+PADV+i*LANE; el('line',{x1:X0+2,x2:X1-2,y1:y,y2:y,stroke:'#C9D6E0','stroke-width':1,'clip-path':'url(#rinkClip)'},rkStatic); }
+  // gridlines + axis
+  const ax=el('g',{},rkStatic);
+  M.ticks.forEach(t=>{ const x=xs(t);
+    el('line',{x1:x,x2:x,y1:Y0+PADV-4,y2:Y1-PADV+4,stroke:'#8E9DAB','stroke-width':.8,'stroke-dasharray':'2 4',opacity:.75},ax);
+    el('line',{x1:x,x2:x,y1:Y1+3,y2:Y1+9,stroke:'#5B6B7A'},ax);
+    el('text',{x,y:Y1+25,'text-anchor':'middle','font-size':S.units==='imperial'&&S.measure==='h'?12.5:13.5,fill:'#5B6B7A'},ax,M.tick(t)); });
+  el('text',{x:(PX0+PX1)/2,y:Y1+50,'text-anchor':'middle','font-size':14.5,'font-weight':600,fill:'#14212E',class:'t-cond'},ax,`${W.noun} (${unitLabel(S.units,S.measure)}) · ${W.axis}`);
+  // boards on top of the ice
+  el('rect',{x:X0,y:Y0,width:X1-X0,height:R.RH,rx:R.RC,fill:'none',stroke:'var(--board)','stroke-width':6},rkStatic);
+
+  // densities on a common density scale
+  const xsGrid=[]; const N=220; for(let i=0;i<=N;i++) xsGrid.push(M.dom[0]+(M.dom[1]-M.dom[0])*i/N);
+  const dens={}; let peak=0;
+  ORDER.forEach(k=>{ const g=V.groups[k]; if(g.st.n<2) return; const bw=bandwidth(g.st,M.bwMin);
+    const lo=g.st.min-2*bw, hi=g.st.max+2*bw; const pts=xsGrid.filter(x=>x>=lo&&x<=hi);
+    const d=kde(g.st.s,bw,pts); dens[k]={pts,d}; peak=Math.max(peak,...d); });
+
+  const sel=V.sel, selVal = sel ? M.get(sel) : null;
+  ORDER.forEach((k,i)=>{
+    const g=V.groups[k], top=Y0+PADV+i*LANE, yb=top+LN.base, yc=top+LANE/2;
+    const lane=el('g',{},rkStatic);
+    // left label
+    el('text',{x:X0-18,y:yc-2,'text-anchor':'end','font-size':24,fill:`var(--pos-${k}-ink)`,class:'t-head halo','letter-spacing':'.02em'},lane,POS[k].name.toUpperCase());
+    el('text',{x:X0-18,y:yc+17,'text-anchor':'end','font-size':13.5,fill:'#5B6B7A',class:'t-cond halo'},lane,`${k==='W'?'LW + RW · ':''}n = ${g.st.n}${g.st.n>0&&g.st.n<15?' (small)':''}`);
+    if(!g.st.n) return;
+    // cloud
+    if(dens[k]){ const {pts,d}=dens[k]; const sy=v=>yb-v/peak*LN.cloud;
+      let path=`M${xs(pts[0])} ${yb}`; pts.forEach((x,j)=>path+=` L${xs(x).toFixed(1)} ${sy(d[j]).toFixed(1)}`); path+=` L${xs(pts[pts.length-1])} ${yb} Z`;
+      el('path',{d:path,fill:`var(--pos-${k})`,'fill-opacity':.28,stroke:`var(--pos-${k})`,'stroke-width':1.6,'stroke-linejoin':'round'},lane); }
+    // box
+    const st=g.st, iqr=st.q3-st.q1, wl=st.s.find(v=>v>=st.q1-1.5*iqr), wh=[...st.s].reverse().find(v=>v<=st.q3+1.5*iqr), by=yb+8.5;
+    el('line',{x1:xs(wl),x2:xs(wh),y1:by,y2:by,stroke:'#14212E','stroke-width':1.1},lane);
+    [wl,wh].forEach(v=>el('line',{x1:xs(v),x2:xs(v),y1:by-3.5,y2:by+3.5,stroke:'#14212E','stroke-width':1.1},lane));
+    el('rect',{x:xs(st.q1),y:yb+3.5,width:Math.max(xs(st.q3)-xs(st.q1),1),height:10,fill:'#fff',stroke:'#14212E','stroke-width':1.2,rx:1.5},lane);
+    el('line',{x1:xs(st.med),x2:xs(st.med),y1:yb,y2:yb+17,stroke:'#14212E','stroke-width':3},lane);
+    // right end zone stats
+    const rx=X1+18;
+    el('text',{x:rx,y:yc-16,'font-size':11.5,'letter-spacing':'.1em',fill:'#5B6B7A',class:'t-cond halo','font-weight':600},lane,'MEDIAN');
+    el('text',{x:rx,y:yc+4,'font-size':19,'font-weight':700,fill:'#14212E',class:'halo'},lane,M.med(st.med));
+    el('text',{x:rx,y:yc+21,'font-size':12.5,fill:'#5B6B7A',class:'halo'},lane,`mid 50%: ${M.range(st.q1,st.q3)}`);
+    if(sel){ const pr=pctRank(st.s,selVal); const own=sel.pos===k;
+      el('text',{x:rx,y:yc+39,'font-size':12.5,'font-weight':own?700:500,fill:'#0B0F14',class:'halo'},lane,`● ${W.more} than ${Math.round(pr)}%`); }
+  });
+
+  // median of everything in view
+  if(V.all.n){ const x=xs(V.all.med);
+    el('line',{x1:x,x2:x,y1:Y0+PADV-6,y2:Y1-PADV+6,stroke:'#14212E','stroke-width':1.5,'stroke-dasharray':'6 4'},rkStatic);
+    const right = x > PX1-190;
+    el('text',{x:right?x-6:x+6,y:Y0+PADV+5,'text-anchor':right?'end':'start','font-size':12.5,'font-weight':600,fill:'#14212E',class:'halo'},rkStatic,`All positions in view · median ${M.med(V.all.med)}`); }
+
+  // dots (persistent, animated)
+  PLAYERS.forEach(p=>{ const c=rinkDotEls.get(p.id); const on=inView(p) && p.id!==S.sel;
+    c.classList.toggle('off',!on); if(!on) return;
+    const i=ORDER.indexOf(p.pos), top=Y0+PADV+i*LANE, yb=top+LN.base;
+    c.style.transform=`translate(${xs(M.get(p)).toFixed(1)}px, ${(yb+LN.rain0+rnd(p.id,1)*LN.rainH).toFixed(1)}px)`; });
+
+  // puck for selected player
+  if(sel){ const i=ORDER.indexOf(sel.pos), top=Y0+PADV+i*LANE, yb=top+LN.base, x=xs(selVal), y=yb+LN.puck;
+    el('line',{x1:x,x2:x,y1:Y0+PADV,y2:Y1-PADV,stroke:'#0B0F14','stroke-width':1.3,'stroke-dasharray':'1.5 3.5',opacity:.8},rkOver);
+    el('circle',{cx:x,cy:y,r:12,fill:'none',stroke:'#0B0F14','stroke-opacity':.35,'stroke-width':1.5},rkOver);
+    el('circle',{cx:x,cy:y,r:7.5,fill:'#0B0F14',stroke:'#fff','stroke-width':2.5},rkOver);
+    const label=`${sel.num!=null?'#'+sel.num+' ':''}${sel.name} · ${M.one(selVal)}${inView(sel)?'':' · outside filter'}`;
+    const tw=label.length*7.2+18, lx=Math.min(Math.max(x-tw/2,PX0-10),PX1+10-tw), ly=top+1;
+    el('rect',{x:lx,y:ly,width:tw,height:22,rx:11,fill:'#0B0F14'},rkOver);
+    el('text',{x:lx+tw/2,y:ly+15.5,'text-anchor':'middle','font-size':13,'font-weight':600,fill:'#fff'},rkOver,label); }
+
+  // titles + accessible description
+  $('#rinkTitle').textContent = `${W.noun} by position`;
+  $('#rinkSub').textContent = `Each dot is one player on a current roster · ${scopeText().where.replace(' (',', ').replace(')','')} · one shared ${unitLabel(S.units,S.measure)} scale for all positions.`;
+  $('#rinkDesc').textContent = ORDER.map(k=>{const st=V.groups[k].st; return st.n?`${POS[k].name}: n ${st.n}, median ${M.med(st.med)}, middle 50% ${M.range(st.q1,st.q3)}, range ${M.range(st.min,st.max)}.`:`${POS[k].name}: no players.`}).join(' ');
+}
+
+function renderTable(){
+  const M=V.M, W=WORDS[S.measure];
+  let html=`<caption class="sr">${W.noun} by position, players in view</caption><thead><tr><th>Position</th><th>Players</th><th>Median</th><th>Middle 50%</th><th>Mean</th><th>Range</th></tr></thead><tbody>`;
+  [...ORDER.map(k=>[POS[k].name,V.groups[k].st,k]), ['All positions',V.all,null]].forEach(([n,st,k])=>{
+    html+= st.n ? `<tr${k?'':' style="font-weight:600"'}><td>${k?`<span style="color:var(--pos-${k}-ink);font-weight:600">${n}</span>`:n}</td><td>${st.n}</td><td>${M.med(st.med)}</td><td>${M.range(st.q1,st.q3)}</td><td>${M.med(st.mean)}</td><td>${M.range(st.min,st.max)}</td></tr>`
+                : `<tr><td>${n}</td><td>0</td><td colspan="4">No players in view</td></tr>`; });
+  $('#sumTable').innerHTML=html+'</tbody>';
+}
+
+/* ================= Scatter ================= */
+const SC={W:900,H:600,l:66,r:22,t:18,b:56};
+let scInit=false, scBack, scDots, scOver, scDotEls=new Map();
+function initScatter(){
+  const svg=$('#scatter'); svg.setAttribute('viewBox',`0 0 ${SC.W} ${SC.H}`);
+  scBack=el('g',{},svg); scDots=el('g',{},svg); scOver=el('g',{},svg);
+  PLAYERS.forEach(p=>{ const c=el('circle',{r:3.6,class:'dot',fill:`var(--pos-${p.pos})`,'fill-opacity':.62},scDots);
+    c.addEventListener('mouseenter',e=>showTip(e,p,true)); c.addEventListener('mousemove',moveTip); c.addEventListener('mouseleave',hideTip);
+    c.addEventListener('click',()=>select(S.sel===p.id?null:p.id)); scDotEls.set(p.id,c); });
+  scInit=true;
+}
+function renderScatter(){
+  if(!scInit) initScatter();
+  const U=UNITS[S.units], MH=U.h, MW=U.w, {W,H,l,r,t,b}=SC;
+  const xs=v=>l+(v-MH.dom[0])/(MH.dom[1]-MH.dom[0])*(W-l-r), ys=v=>H-b-(v-MW.dom[0])/(MW.dom[1]-MW.dom[0])*(H-t-b);
+  scBack.innerHTML=''; scOver.innerHTML='';
+  el('rect',{x:l,y:t,width:W-l-r,height:H-t-b,fill:'#F7FAFD',rx:6},scBack);
+  MH.ticks.forEach(v=>{ const x=xs(v); el('line',{x1:x,x2:x,y1:t,y2:H-b,stroke:'#D7E0E8'},scBack);
+    el('text',{x,y:H-b+20,'text-anchor':'middle','font-size':S.units==='imperial'?12:13.5,fill:'#5B6B7A'},scBack,MH.tick(v)); });
+  MW.ticks.forEach(v=>{ const y=ys(v); el('line',{x1:l,x2:W-r,y1:y,y2:y,stroke:'#D7E0E8'},scBack);
+    el('text',{x:l-8,y:y+4.5,'text-anchor':'end','font-size':13.5,fill:'#5B6B7A'},scBack,MW.tick(v)); });
+  el('text',{x:(l+W-r)/2,y:H-12,'text-anchor':'middle','font-size':14.5,'font-weight':600,fill:'#14212E',class:'t-cond'},scBack,`Height (${unitLabel(S.units,'h')}) →`);
+  el('text',{x:16,y:(t+H-b)/2,'text-anchor':'middle','font-size':14.5,'font-weight':600,fill:'#14212E',class:'t-cond',transform:`rotate(-90 16 ${(t+H-b)/2})`},scBack,`Weight (${unitLabel(S.units,'w')}) →`);
+
+  const shown=V.view.filter(p=>!S.hidden.has(p.pos));
+  PLAYERS.forEach(p=>{ const c=scDotEls.get(p.id); const on=inView(p)&&!S.hidden.has(p.pos)&&p.id!==S.sel; c.classList.toggle('off',!on); if(!on) return;
+    const jx=(rnd(p.id,3)-.5)*2*MH.jit, jy=(rnd(p.id,4)-.5)*2*MW.jit;
+    c.style.transform=`translate(${xs(MH.get(p)+jx).toFixed(1)}px, ${ys(MW.get(p)+jy).toFixed(1)}px)`; });
+
+  const f=fit(shown,MH.get,MW.get);
+  if(f){ const lo=Math.min(...shown.map(MH.get)), hi=Math.max(...shown.map(MH.get));
+    el('line',{x1:xs(lo),x2:xs(hi),y1:ys(f.icpt+f.slope*lo),y2:ys(f.icpt+f.slope*hi),stroke:'#14212E','stroke-width':2,'stroke-dasharray':'7 4'},scOver);
+    el('text',{x:xs(hi)-4,y:ys(f.icpt+f.slope*hi)-9,'text-anchor':'end','font-size':12.5,'font-weight':600,fill:'#14212E',class:'halo'},scOver,'Average trend (least squares)'); }
+
+  const sel=V.sel;
+  if(sel && !S.hidden.has(sel.pos)){ const x=xs(MH.get(sel)), y=ys(MW.get(sel));
+    el('circle',{cx:x,cy:y,r:12,fill:'none',stroke:'#0B0F14','stroke-opacity':.35,'stroke-width':1.5},scOver);
+    el('circle',{cx:x,cy:y,r:7.5,fill:'#0B0F14',stroke:'#fff','stroke-width':2.5},scOver);
+    const label=`${sel.name} · ${MH.one(MH.get(sel))}, ${MW.one(MW.get(sel))}${inView(sel)?'':' · outside filter'}`;
+    const tw=label.length*7.1+18, lx=Math.min(Math.max(x-tw/2,l+4),W-r-tw-4), ly=y-40<t+4 ? y+18 : y-40;
+    el('rect',{x:lx,y:ly,width:tw,height:22,rx:11,fill:'#0B0F14'},scOver);
+    el('text',{x:lx+tw/2,y:ly+15.5,'text-anchor':'middle','font-size':13,'font-weight':600,fill:'#fff'},scOver,label); }
+
+  // subtitle: association + spread at the most common height
+  const unitH=S.units==='metric'?'cm':'inch', unitW=S.units==='metric'?'kg':'lb';
+  const sub=$('#scSub');
+  if(f){
+    const byH=new Map(); shown.forEach(p=>{ const k=p.hIn; byH.set(k,(byH.get(k)||[]).concat(p)); });
+    const [mh,ps]=[...byH.entries()].sort((a,b)=>b[1].length-a[1].length||a[0]-b[0])[0];
+    const ws=ps.map(MW.get); const wmin=Math.min(...ws), wmax=Math.max(...ws);
+    sub.innerHTML=`Taller players are heavier on average (r = <b>${f.r.toFixed(2)}</b>, n = ${f.n}): each extra ${unitH} of height comes with about <b>${num1(f.slope)} ${unitW}</b> more weight. The spread is wide, though: among the ${ps.length} players listed at the most common height (${MH.one(MH.get(ps[0]))}), weight ranges from ${MW.one(wmin)} to ${MW.one(wmax)}.`;
+  } else sub.textContent='Too few players shown to describe the relationship.';
+
+  let tb=`<thead><tr><th>Position</th><th>n</th><th>r</th><th>Slope</th></tr></thead><tbody>`;
+  [...ORDER.map(k=>[k,V.groups[k].ps]),[null,V.view]].forEach(([k,ps])=>{ const ff=fit(ps,MH.get,MW.get);
+    tb+=`<tr${k?'':' style="font-weight:600"'}><td>${k?`<span style="color:var(--pos-${k}-ink);font-weight:600">${POS[k].name}</span>`:'All in view'}</td><td>${ps.length}</td><td>${ff?ff.r.toFixed(2):'–'}</td><td>${ff?`+${num1(ff.slope)} ${unitW}/${unitH==='inch'?'in':'cm'}`:'–'}</td></tr>`; });
+  $('#fitTable').innerHTML=tb+'</tbody>';
+  $('#scDesc').textContent=sub.textContent;
+}
+
+/* ================= Tooltip ================= */
+const tip=$('#tip');
+function showTip(e,p,both){
+  const U=UNITS[S.units], M=V.M, W=WORDS[S.measure], g=V.groups[p.pos];
+  const other = S.units==='metric' ? `${ftin(p.hIn)} · ${p.wLb} lb` : `${Math.round(p.hCm)} cm · ${Math.round(p.wKg)} kg`;
+  const pr = g.st.n ? Math.round(pctRank(g.st.s, M.get(p))) : null;
+  tip.innerHTML=`<b>${esc(p.name)}</b>${p.num!=null?` <span class="m">#${p.num}</span>`:''}<br>
+    <span class="m">${esc(p.teamName)} · ${CODE_NAME[p.code]}</span><br>
+    ${U.h.one(U.h.get(p))} · ${U.w.one(U.w.get(p))} <span class="m">(${other})</span><br>
+    ${both?'':`${W.more[0].toUpperCase()+W.more.slice(1)} than ${pr}% of ${POS[p.pos].name.toLowerCase()} in view<br>`}
+    <span class="hint">${S.sel===p.id?'Click to unpin':'Click to pin as the puck'}</span>`;
+  tip.classList.add('on'); moveTip(e);
+}
+function moveTip(e){ const pad=14, w=tip.offsetWidth, hh=tip.offsetHeight;
+  let x=e.clientX+pad, y=e.clientY+pad; if(x+w>innerWidth-8) x=e.clientX-w-pad; if(y+hh>innerHeight-8) y=e.clientY-hh-pad;
+  tip.style.left=x+'px'; tip.style.top=y+'px'; }
+function hideTip(){ tip.classList.remove('on'); }
+
+/* ================= CSV ================= */
+function downloadCSV(){
+  const rows=[['name','team','conference','division','position','position_code','number','height_in','height_cm','weight_lb','weight_kg','birth_country','birth_date']];
+  V.view.forEach(p=>rows.push([p.name,p.team,p.conf,p.div,POS[p.pos].name,p.code,p.num??'',p.hIn,p.hCm.toFixed(1),p.wLb,p.wKg.toFixed(1),p.country??'',p.born??'']));
+  const csv=rows.map(r=>r.map(v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`nhl_height_weight_${RAW.asOf}_${(S.div!=='All'?S.div:S.conf).toLowerCase()}.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* ================= Update loop ================= */
+function update(){ hideTip(); compute(); syncControls(); renderScope(); renderTakeaways(); renderTable();
+  if(S.tab==='rink') renderRink(); else renderScatter(); }
+
+$('#statPlayers').textContent=PLAYERS.length;
+$('#statAsOf').textContent=fmtDate(RAW.asOf).replace(/ \d{4}$/,'');
+$('#fAsOf').textContent=fmtDate(RAW.asOf);
+buildControls(); update();
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && S.sel && document.activeElement!==$('#q')) select(null); });
+</script>
+</body>
+</html>
